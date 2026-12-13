@@ -179,6 +179,14 @@ const KOKORO_MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const KOKORO_DEFAULT_VOICE = 'af_heart';
 // Model files live here (downloaded once, then used offline). Override with VV_MODELS_DIR.
 const MODELS_DIR = process.env.VV_MODELS_DIR || path.join(os.homedir(), '.cache', 'vector-video', 'models');
+// Model precision. q8 is the smallest download (~92 MB); fp32 (~330 MB) speaks about
+// 1.7x faster on most desktop and server CPUs. Override with VV_KOKORO_DTYPE.
+// Each precision: its model file and its rough download size.
+const KOKORO_DTYPES = { q8: ['model_quantized.onnx', '~92 MB'], q4: ['model_q4.onnx', '~305 MB'], fp16: ['model_fp16.onnx', '~165 MB'], fp32: ['model.onnx', '~330 MB'] };
+const KOKORO_DTYPE = Object.hasOwn(KOKORO_DTYPES, process.env.VV_KOKORO_DTYPE || '') ? process.env.VV_KOKORO_DTYPE : 'q8';
+// x264 speed preset. 'veryfast' encodes about 25% quicker at a similar file size. Override with VV_X264_PRESET.
+const X264_PRESETS = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium', 'slow'];
+const X264_PRESET = X264_PRESETS.includes(process.env.VV_X264_PRESET) ? process.env.VV_X264_PRESET : 'medium';
 let kokoroPromise = null;
 
 function kokoroInstalled() {
@@ -191,9 +199,10 @@ function loadKokoro() {
     env.localModelPath = MODELS_DIR + path.sep;
     env.cacheDir = MODELS_DIR + path.sep;
     const { KokoroTTS } = await import('kokoro-js');
-    const local = fs.existsSync(path.join(MODELS_DIR, KOKORO_MODEL, 'onnx', 'model_quantized.onnx'));
-    if (!local) console.log(`Downloading the Kokoro voice model once (~92 MB) into ${MODELS_DIR} ...`);
-    return KokoroTTS.from_pretrained(KOKORO_MODEL, { dtype: 'q8', device: 'cpu' });
+    const [file, size] = KOKORO_DTYPES[KOKORO_DTYPE];
+    const local = fs.existsSync(path.join(MODELS_DIR, KOKORO_MODEL, 'onnx', file));
+    if (!local) console.log(`Downloading the Kokoro voice model once (${size}) into ${MODELS_DIR} ...`);
+    return KokoroTTS.from_pretrained(KOKORO_MODEL, { dtype: KOKORO_DTYPE, device: 'cpu' });
   })();
   return kokoroPromise;
 }
@@ -650,7 +659,7 @@ async function main() {
   const ff = spawn(ffmpegPath, ['-y', '-loglevel', 'error',
     '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-framerate', String(fps), '-i', 'pipe:0',
     '-i', audioFile, '-map', '0:v', '-map', '1:a',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
+    '-c:v', 'libx264', '-preset', X264_PRESET, '-crf', '20', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '128k', '-ar', '44100', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise((res, rej) => { ff.on('error', rej); ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg exited with code ' + c)))); });
 

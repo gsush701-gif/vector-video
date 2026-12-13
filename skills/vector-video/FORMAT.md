@@ -134,7 +134,7 @@ module.exports = ({ palette: P }) => ({
 
 Two speech engines, both offline:
 
-- **Kokoro** (neural, natural-sounding). Installed by `npm install` as an optional package. The first run downloads its model once (~92 MB) into `~/.cache/vector-video/models` (change with `VV_MODELS_DIR`). Voices: `af_heart` (US female, best), `af_bella`, `af_nicole`, `am_michael`, `am_fenrir`, `am_puck` (US male), `bf_emma`, `bm_george`, `bm_fable` (UK). Prefix: `a` = US, `b` = UK, then `f`/`m`.
+- **Kokoro** (neural, natural-sounding). Installed by `npm install` as an optional package. The first run downloads its model once (~92 MB) into `~/.cache/vector-video/models` (change with `VV_MODELS_DIR`). Set `VV_KOKORO_DTYPE=fp32` to download the full model (~330 MB) instead: it speaks about 1.7x faster on most CPUs. Voices: `af_heart` (US female, best), `af_bella`, `af_nicole`, `am_michael`, `am_fenrir`, `am_puck` (US male), `bf_emma`, `bm_george`, `bm_fable` (UK). Prefix: `a` = US, `b` = UK, then `f`/`m`.
 - **System**: Windows speech voices, `say` on macOS, `espeak-ng` on Linux.
 
 With `tts: 'auto'` the renderer uses Kokoro when it is installed and can load, and otherwise falls back to the system voice with a warning. A system voice name (`Microsoft ...`) given to Kokoro is replaced by `af_heart`.
